@@ -61,6 +61,7 @@ const BRAND_PARTNERS = [
 const state = {
   equipment: [],
   settings: {},
+  nearestBranch: 'Manchester',
   categoryImages: {},
   filters: {
     q: '',
@@ -427,6 +428,14 @@ function getCategoryTileImageInfo(cat) {
   };
 }
 
+function getDefaultFormBranch() {
+  try {
+    const saved = sessionStorage.getItem('mer_preferred_branch');
+    if (saved === 'Manchester' || saved === 'Hermon') return saved;
+  } catch (_) {}
+  return state.nearestBranch === 'Hermon' ? 'Hermon' : 'Manchester';
+}
+
 // Fetch initial data from API
 async function loadInitialData() {
   try {
@@ -442,6 +451,9 @@ async function loadInitialData() {
     if (setRes.ok) {
       const sData = await setRes.json();
       state.settings = sData.settings || {};
+      if (sData.geo && (sData.geo.nearest_branch === 'Manchester' || sData.geo.nearest_branch === 'Hermon')) {
+        state.nearestBranch = sData.geo.nearest_branch;
+      }
     }
     if (imgRes.ok) {
       const iData = await imgRes.json();
@@ -1616,8 +1628,8 @@ function renderStandardContactFormHtml(formId) {
         </div>
         <div class="ds-form-group">
           <select name="location_preference" class="ds-select" aria-label="Select A Location">
-            <option value="Manchester">Select A Location — Manchester, ME</option>
-            <option value="Hermon">Hermon, ME</option>
+            <option value="Manchester" ${getDefaultFormBranch() === 'Manchester' ? 'selected' : ''}>Select A Location — Manchester, ME</option>
+            <option value="Hermon" ${getDefaultFormBranch() === 'Hermon' ? 'selected' : ''}>Select A Location — Hermon, ME</option>
             <option value="Either">Either Location</option>
           </select>
         </div>
@@ -1697,8 +1709,8 @@ function renderReserveView() {
           <div class="ds-form-row-2">
             <div class="ds-form-group">
               <select name="location_preference" class="ds-select">
-                <option value="Manchester">Select A Location: Manchester, ME</option>
-                <option value="Hermon">Select A Location: Hermon, ME</option>
+                <option value="Manchester" ${getDefaultFormBranch() === 'Manchester' ? 'selected' : ''}>Select A Location: Manchester, ME</option>
+                <option value="Hermon" ${getDefaultFormBranch() === 'Hermon' ? 'selected' : ''}>Select A Location: Hermon, ME</option>
               </select>
             </div>
             <div class="ds-form-group">
@@ -2205,8 +2217,8 @@ function renderCareersView() {
           </div>
           <div class="ds-form-group">
             <select name="location_preference" class="ds-select">
-              <option value="Manchester">Select A Location — Manchester, ME</option>
-              <option value="Hermon">Hermon, ME</option>
+              <option value="Manchester" ${getDefaultFormBranch() === 'Manchester' ? 'selected' : ''}>Select A Location — Manchester, ME</option>
+              <option value="Hermon" ${getDefaultFormBranch() === 'Hermon' ? 'selected' : ''}>Select A Location — Hermon, ME</option>
             </select>
           </div>
 
@@ -2482,8 +2494,8 @@ function openLeadModal(leadType, unitId) {
         </div>
         <div class="ds-form-group">
           <select name="location_preference" class="ds-select">
-            <option value="${unit && unit.location === 'Hermon' ? 'Hermon' : 'Manchester'}">Branch: Manchester, ME (207.621.2160)</option>
-            <option value="Hermon" ${unit && unit.location === 'Hermon' ? 'selected' : ''}>Branch: Hermon, ME (207.605.0320)</option>
+            <option value="Manchester" ${getDefaultFormBranch() === 'Manchester' ? 'selected' : ''}>Branch: Manchester, ME (207.621.2160)</option>
+            <option value="Hermon" ${getDefaultFormBranch() === 'Hermon' ? 'selected' : ''}>Branch: Hermon, ME (207.605.0320)</option>
           </select>
         </div>
       </div>
@@ -6032,6 +6044,16 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (leadClose) leadClose.addEventListener('click', () => document.getElementById('lead-modal').close());
   const eqClose = document.getElementById('admin-eq-modal-close');
   if (eqClose) eqClose.addEventListener('click', () => document.getElementById('admin-eq-modal').close());
+
+  document.body.addEventListener('change', (e) => {
+    const sel = e.target && e.target.closest ? e.target.closest('select[name="location_preference"]') : null;
+    if (!sel) return;
+    if (sel.value === 'Manchester' || sel.value === 'Hermon') {
+      try {
+        sessionStorage.setItem('mer_preferred_branch', sel.value);
+      } catch (_) {}
+    }
+  });
 
   // Intercept internal SPA links & track outbound phone / PDF clicks
   document.body.addEventListener('click', (e) => {
