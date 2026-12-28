@@ -1,0 +1,31 @@
+name: Preview Deploy (Cloudflare Pages)
+
+on:
+  pull_request:
+    branches:
+      - main
+
+concurrency:
+  group: pages-preview-${{ github.head_ref }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      deployments: write
+      pull-requests: write
+    steps:
+      - name: Checkout PR branch
+        uses: actions/checkout@v4
+
+      - name: Deploy Preview to Cloudflare Pages
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: '3'
+          command: pages deploy public --project-name=maine-equipment-rentals --branch=${{ github.head_ref }}
+          githubToken: ${{ secrets.GITHUB_TOKEN }}
