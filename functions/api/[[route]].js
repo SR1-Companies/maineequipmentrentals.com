@@ -702,6 +702,51 @@ function buildSecurityHeaders(request, { noStore = false, extraHeaders = {} } = 
   return headers;
 }
 
+const MER_BRANCH_COORDS = {
+  Manchester: { lat: 44.3279, lon: -69.8567 }, // 22 Range Way, Manchester, ME 04351
+  Hermon: { lat: 44.8056, lon: -68.9022 }      // 21 Freedom Pkwy, Hermon, ME 04401
+};
+
+function haversineMiles(lat1, lon1, lat2, lon2) {
+  const toRad = (deg) => (deg * Math.PI) / 180;
+  const R = 3958.8;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+    Math.sin(dLon / 2) * Math.sin(dLon / 2);
+  return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function detectNearestBranch(request) {
+  const cf = request && request.cf ? request.cf : null;
+  const lat = cf && cf.latitude !== undefined ? Number(cf.latitude) : NaN;
+  const lon = cf && cf.longitude !== undefined ? Number(cf.longitude) : NaN;
+
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
+    return {
+      nearest_branch: 'Manchester',
+      detected: false
+    };
+  }
+
+  const distManchester = haversineMiles(lat, lon, MER_BRANCH_COORDS.Manchester.lat, MER_BRANCH_COORDS.Manchester.lon);
+  const distHermon = haversineMiles(lat, lon, MER_BRANCH_COORDS.Hermon.lat, MER_BRANCH_COORDS.Hermon.lon);
+  const nearest = distHermon < distManchester ? 'Hermon' : 'Manchester';
+
+  return {
+    nearest_branch: nearest,
+    detected: true,
+    city: cf.city || '',
+    region: cf.regionCode || cf.region || '',
+    distances_miles: {
+      Manchester: Math.round(distManchester),
+      Hermon: Math.round(distHermon)
+    }
+  };
+}
+
 function jsonResponse(request, data, status = 200, opts = {}) {
   return new Response(JSON.stringify(data), {
     status,
@@ -1402,7 +1447,8 @@ export async function onRequest(context) {
       for (const row of results || []) {
         settings[row.key] = row.value;
       }
-      return jsonResponse(request, { settings });
+      const geo = detectNearestBranch(request);
+      return jsonResponse(request, { settings, geo }, 200, { noStore: true });
     }
 
     // GET /api/category-images (public map of custom homepage category button photos)
