@@ -1565,7 +1565,7 @@ function renderAboutView() {
     <div class="interior-page">
       <h1 class="interior-h1">About Maine Equipment Rentals</h1>
       <p class="interior-p">
-        At Maine Equipment Rentals, we make it easy to get the job done—big or small. Whether you’re a contractor taking on a major commercial build or a homeowner with a weekend DIY project, we’re here with the right equipment, exactly when and where you need it. With convenient locations in Manchester and Hermon, ME, and delivery available within a 75-to 100-mile radius, including Augusta, Bangor, and even across state lines into New Hampshire, we help keep your job site moving.
+        At Maine Equipment Rentals, we make it easy to get the job done—big or small. Whether you’re a contractor taking on a major commercial build or a homeowner with a weekend DIY project, we’re here with the right equipment, exactly when and where you need it. With convenient locations in Manchester and Hermon, ME, we provide dependable regional delivery across all of Maine and into New Hampshire to help keep your job site moving.
       </p>
       <p class="interior-p">
         Family-owned and employee-owned, Maine Equipment Rentals has proudly served our community for over six years. Our commitment to excellent customer service has earned us the highest-rated reviews on Google and Facebook among rental companies in the U.S. But beyond the ratings, we’re grounded in local values and proud supporters of initiatives like Neighbors Helping Neighbors, demonstrating our belief in building stronger communities together!
