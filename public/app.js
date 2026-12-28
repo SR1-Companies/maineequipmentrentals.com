@@ -58,6 +58,40 @@ const BRAND_PARTNERS = [
   { name: 'Vermeer', slug: 'vermeer', remote: '' }
 ];
 
+function getBrandPartnerForMake(make) {
+  const cleaned = String(make || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  if (!cleaned) return null;
+
+  for (const b of BRAND_PARTNERS) {
+    const bName = b.name.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    const bSlug = b.slug.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    if (cleaned === bName || cleaned === bSlug) return b;
+  }
+
+  const compact = cleaned.replace(/\s+/g, '');
+  for (const b of BRAND_PARTNERS) {
+    const bName = b.name.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    const bCompact = bName.replace(/\s+/g, '');
+    const bFirstWord = bName.split(' ')[0];
+    if (
+      compact === bCompact ||
+      cleaned.startsWith(bName + ' ') ||
+      bName.startsWith(cleaned + ' ') ||
+      (bFirstWord.length >= 3 && (cleaned === bFirstWord || cleaned.startsWith(bFirstWord + ' ')))
+    ) {
+      return b;
+    }
+  }
+
+  return null;
+}
+
+function getBrandLogoUrl(make) {
+  const partner = getBrandPartnerForMake(make);
+  if (!partner || !partner.remote) return '';
+  return sanitizeUrl(partner.remote, '');
+}
+
 const state = {
   equipment: [],
   settings: {},
@@ -1075,6 +1109,10 @@ function renderUnitCard(unit) {
   const galleryPhotos = getUnitGalleryPhotos(unit);
   const coverUrl = galleryPhotos[0]?.url || sanitizeUrl(unit.image_url, '/images/categories/cta1.svg');
   const photoCount = galleryPhotos.length;
+  const brandLogoUrl = getBrandLogoUrl(unit.make);
+  const brandBadgeHtml = brandLogoUrl
+    ? `<img src="${escapeHtml(brandLogoUrl)}" alt="${escapeHtml(unit.make)}" title="${escapeHtml(unit.make)}" class="unit-brand-logo" loading="lazy" data-fallback-text="${escapeHtml(unit.make)}" />`
+    : escapeHtml(unit.make);
 
   return `
     <article class="unit-card" data-unit-id="${unit.id}">
@@ -1117,7 +1155,7 @@ function renderUnitCard(unit) {
             <div class="rate-line">Weekly: ${fmtMoney(unit.weekly_rate)}</div>
             <div class="rate-line">Weekend: ${fmtMoney(unit.weekend_rate)}</div>
             <div class="rate-line">Monthly: ${fmtMoney(unit.monthly_rate)}</div>
-            <div class="unit-brand-badge">${escapeHtml(unit.make)}</div>
+            <div class="unit-brand-badge">${brandBadgeHtml}</div>
           </div>
         </div>
 
@@ -1358,6 +1396,7 @@ function renderDetailView(idOrOid) {
   const photos = getUnitGalleryPhotos(unit);
   const firstPhoto = photos[0];
   const hasMulti = photos.length > 1;
+  const detailBrandLogoUrl = getBrandLogoUrl(unit.make);
 
   const extraSpecs = [
     ['Make', unit.make],
@@ -1379,6 +1418,7 @@ function renderDetailView(idOrOid) {
       <div class="detail-header-row">
         <button type="button" class="detail-back-btn" id="detail-back-btn">&#9664; Back</button>
         <h1>${escapeHtml(unit.title)}</h1>
+        ${detailBrandLogoUrl ? `<img src="${escapeHtml(detailBrandLogoUrl)}" alt="${escapeHtml(unit.make)}" title="${escapeHtml(unit.make)}" class="detail-brand-logo" data-fallback-text="" />` : ''}
       </div>
       <p class="detail-subspecs">${escapeHtml(unit.summary_specs || '')}</p>
 
@@ -6007,6 +6047,16 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (fallbackSrc) {
         img.removeAttribute('data-fallback-src');
         img.src = fallbackSrc;
+        return;
+      }
+
+      if (img.hasAttribute('data-fallback-text')) {
+        const textFallback = img.getAttribute('data-fallback-text');
+        if (textFallback && img.parentElement) {
+          img.parentElement.textContent = textFallback;
+        } else {
+          img.remove();
+        }
         return;
       }
 
