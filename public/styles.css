@@ -1094,6 +1094,16 @@ button, input, select, textarea {
   text-transform: uppercase;
 }
 
+.unit-brand-logo {
+  display: block;
+  max-height: 36px;
+  max-width: 135px;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  margin-left: auto;
+}
+
 /* Bottom 3-Button Action Bar on Each Card */
 .unit-actions-bar {
   display: grid;
@@ -1167,6 +1177,16 @@ button, input, select, textarea {
   font-size: 32px;
   font-weight: 400;
   margin: 0;
+}
+
+.detail-brand-logo {
+  display: block;
+  max-height: 40px;
+  max-width: 150px;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  margin-left: auto;
 }
 
 .detail-subspecs {
@@ -6262,6 +6282,9 @@ dialog.mer-modal.mer-modal--wide .modal-body {
   .unit-rates-col {
     text-align: left;
     align-items: flex-start;
+  }
+  .unit-brand-logo {
+    margin-left: 0;
   }
   .unit-actions-bar {
     grid-template-columns: repeat(3, 1fr);
