@@ -1089,6 +1089,14 @@ function renderInventoryView() {
   `;
 }
 
+function formatHorsepowerSubtitle(horsepower) {
+  const raw = String(horsepower ?? '').trim();
+  if (!raw || /^(—|-|n\/?a|none|0)$/i.test(raw)) return '';
+  const cleaned = raw.replace(/\s*hp\b\.?/gi, '').trim();
+  if (!cleaned) return '';
+  return `${cleaned} HP`;
+}
+
 function renderUnitCard(unit) {
   const detailUrl = `/inventory/${unit.id}`;
   const specRows = [
@@ -1109,6 +1117,7 @@ function renderUnitCard(unit) {
   const galleryPhotos = getUnitGalleryPhotos(unit);
   const coverUrl = galleryPhotos[0]?.url || sanitizeUrl(unit.image_url, '/images/categories/cta1.svg');
   const photoCount = galleryPhotos.length;
+  const horsepowerSubtitle = formatHorsepowerSubtitle(unit.horsepower);
   const brandLogoUrl = getBrandLogoUrl(unit.make);
   const brandBadgeHtml = brandLogoUrl
     ? `<img src="${escapeHtml(brandLogoUrl)}" alt="${escapeHtml(unit.make)}" title="${escapeHtml(unit.make)}" class="unit-brand-logo" loading="lazy" data-fallback-text="${escapeHtml(unit.make)}" />`
@@ -1138,7 +1147,7 @@ function renderUnitCard(unit) {
             <h2 class="unit-title">
               <a href="${detailUrl}" data-nav="${detailUrl}">${escapeHtml(unit.title)}</a>
             </h2>
-            ${unit.summary_specs && unit.summary_specs.trim() ? `<p class="unit-summary-specs">${escapeHtml(unit.summary_specs)}</p>` : ''}
+            ${horsepowerSubtitle ? `<p class="unit-summary-specs">${escapeHtml(horsepowerSubtitle)}</p>` : ''}
 
             <div class="unit-specs-grid">
               ${specRows.map(([lbl, val]) => `
