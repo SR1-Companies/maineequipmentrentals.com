@@ -106,7 +106,7 @@ const state = {
     fuelType: '',
     sortBy: 'featured',
     page: 1,
-    perPage: 15,
+    perPage: 25,
     moreExpanded: false
   },
   adminUser: null,
@@ -1260,7 +1260,7 @@ function bindInventoryEvents() {
       fuelType: '',
       sortBy: 'featured',
       page: 1,
-      perPage: 15,
+      perPage: 25,
       moreExpanded: false
     };
     window.history.replaceState({}, '', '/inventory');
