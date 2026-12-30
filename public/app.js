@@ -2527,14 +2527,22 @@ function openLeadModal(leadType, unitId) {
           <span class="ds-required-star">*</span>
         </div>
       </div>
+      <div class="ds-form-group">
+        <select name="preferred_contact_method" id="modal-preferred-contact" class="ds-select" required aria-label="Preferred Contact Method">
+          <option value="" disabled selected>What is your preferred contact method?</option>
+          <option value="email">Email</option>
+          <option value="phone">Phone</option>
+        </select>
+        <span class="ds-required-star" style="right: 34px;">*</span>
+      </div>
       <div class="ds-form-row-2">
         <div class="ds-form-group">
-          <input type="email" name="email" class="ds-input" placeholder="Email" required />
-          <span class="ds-required-star">*</span>
+          <input type="email" name="email" id="modal-lead-email" class="ds-input" placeholder="Email" />
+          <span class="ds-required-star" id="modal-lead-email-star" style="display:none;">*</span>
         </div>
         <div class="ds-form-group">
-          <input type="tel" name="phone" class="ds-input" placeholder="Phone" required />
-          <span class="ds-required-star">*</span>
+          <input type="tel" name="phone" id="modal-lead-phone" class="ds-input" placeholder="Phone" />
+          <span class="ds-required-star" id="modal-lead-phone-star" style="display:none;">*</span>
         </div>
       </div>
       <div class="ds-form-row-2">
@@ -2579,6 +2587,26 @@ function openLeadModal(leadType, unitId) {
   `;
 
   dialog.showModal();
+  const contactMethodEl = document.getElementById('modal-preferred-contact');
+  const modalEmailEl = document.getElementById('modal-lead-email');
+  const modalPhoneEl = document.getElementById('modal-lead-phone');
+  const modalEmailStar = document.getElementById('modal-lead-email-star');
+  const modalPhoneStar = document.getElementById('modal-lead-phone-star');
+  if (contactMethodEl && modalEmailEl && modalPhoneEl) {
+    const syncContactRequirements = () => {
+      const method = contactMethodEl.value;
+      const emailReq = method === 'email';
+      const phoneReq = method === 'phone';
+      modalEmailEl.required = emailReq;
+      modalPhoneEl.required = phoneReq;
+      if (modalEmailStar) modalEmailStar.style.display = emailReq ? '' : 'none';
+      if (modalPhoneStar) modalPhoneStar.style.display = phoneReq ? '' : 'none';
+      modalEmailEl.placeholder = phoneReq ? 'Email (Optional)' : 'Email';
+      modalPhoneEl.placeholder = emailReq ? 'Phone (Optional)' : 'Phone';
+    };
+    contactMethodEl.addEventListener('change', syncContactRequirements);
+    syncContactRequirements();
+  }
   bindStandardForm('modal-lead-form', leadType, () => {
     setTimeout(() => dialog.close(), 1800);
   });
@@ -5646,7 +5674,7 @@ function renderAdminLeadsTab() {
                   </td>
                   <td>
                     <strong>${escapeHtml(l.first_name)} ${escapeHtml(l.last_name)}</strong><br/>
-                    <a href="mailto:${escapeHtml(l.email)}" style="color:#0284c7;font-weight:600;">${escapeHtml(l.email)}</a><br/>
+                    ${l.email ? `<a href="mailto:${escapeHtml(l.email)}" style="color:#0284c7;font-weight:600;">${escapeHtml(l.email)}</a><br/>` : ''}
                     ${l.phone ? `<a href="tel:${escapeHtml(l.phone)}" style="color:#334155;">${escapeHtml(l.phone)}</a>` : ''}
                   </td>
                   <td style="white-space:nowrap;">${escapeHtml(l.location_preference || 'Manchester')}</td>
