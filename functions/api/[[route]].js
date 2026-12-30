@@ -1292,8 +1292,9 @@ async function sendLeadNotificationEmail(env, db, lead) {
     const html = `
       <h2>New Website Submission: ${escapeEmailHtml(lead.lead_type.toUpperCase())}</h2>
       <p><strong>Name:</strong> ${escapeEmailHtml(lead.first_name)} ${escapeEmailHtml(lead.last_name)}</p>
-      <p><strong>Email:</strong> ${escapeEmailHtml(lead.email)}</p>
+      <p><strong>Email:</strong> ${escapeEmailHtml(lead.email || 'Not provided')}</p>
       <p><strong>Phone:</strong> ${escapeEmailHtml(lead.phone || 'N/A')}</p>
+      ${lead.preferred_contact_method ? `<p><strong>Preferred Contact Method:</strong> ${escapeEmailHtml(lead.preferred_contact_method === 'phone' ? 'Phone' : 'Email')}</p>` : ''}
       <p><strong>Preferred Branch:</strong> ${escapeEmailHtml(lead.location_preference || 'Manchester')}</p>
       ${lead.equipment_title ? `<p><strong>Equipment:</strong> ${escapeEmailHtml(lead.equipment_title)}</p>` : ''}
       ${lead.start_date ? `<p><strong>Requested Dates:</strong> ${escapeEmailHtml(lead.start_date)} to ${escapeEmailHtml(lead.end_date || 'TBD')}</p>` : ''}
@@ -1301,19 +1302,22 @@ async function sendLeadNotificationEmail(env, db, lead) {
       ${lead.resume_filename ? `<p><strong>Resume Attached:</strong> ${escapeEmailHtml(lead.resume_filename)}</p>` : ''}
       <p><strong>Comments / Details:</strong><br>${escapeEmailHtml(lead.comments || 'None').replace(/\n/g, '<br>')}</p>
     `;
+    const emailPayload = {
+      from: env.NOTIFICATION_FROM_EMAIL || 'Maine Equipment Rentals <notifications@maineequipmentrentals.com>',
+      to: recipients,
+      subject,
+      html
+    };
+    if (lead.email && isValidEmail(lead.email)) {
+      emailPayload.reply_to = cleanSingleLine(lead.email, 254);
+    }
     await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${env.RESEND_API_KEY}`,
         'Content-Type': 'application/json'
       },
-      body: JSON.stringify({
-        from: env.NOTIFICATION_FROM_EMAIL || 'Maine Equipment Rentals <notifications@maineequipmentrentals.com>',
-        to: recipients,
-        reply_to: cleanSingleLine(lead.email, 254),
-        subject,
-        html
-      })
+      body: JSON.stringify(emailPayload)
     });
   } catch (err) {
     console.error('Email notification error:', err);
@@ -1649,6 +1653,14 @@ export async function onRequest(context) {
         safeResumeFilename = sanitizeFilename(body.resume_filename || 'resume.pdf');
       }
 
+      const rawContactMethod = cleanSingleLine(body.preferred_contact_method || '', 20).toLowerCase();
+      const preferredContactMethod = rawContactMethod === 'email' || rawContactMethod === 'phone' ? rawContactMethod : '';
+      const baseComments = cleanStr(body.comments || '', 3000);
+      const contactMethodLabel = preferredContactMethod === 'phone' ? 'Phone' : preferredContactMethod === 'email' ? 'Email' : '';
+      const commentsWithMethod = contactMethodLabel
+        ? (baseComments ? `Preferred Contact: ${contactMethodLabel}\n${baseComments}` : `Preferred Contact: ${contactMethodLabel}`)
+        : baseComments;
+
       const lead = {
         lead_type: leadType,
         equipment_id: parsePositiveInt(body.equipment_id),
@@ -1672,18 +1684,31 @@ export async function onRequest(context) {
         career_interests: cleanSingleLine(body.career_interests || '', 240),
         resume_filename: safeResumeFilename,
         resume_data: safeResumeData,
-        comments: cleanStr(body.comments || '', 3000),
+        comments: commentsWithMethod,
+        preferred_contact_method: preferredContactMethod,
         newsletter_opt_in: body.newsletter_opt_in ? 1 : 0,
         referrer_source: normalizeReferrerSource(body.referrer_source || 'Direct'),
         referrer_domain: sanitizeReferrerDomain(body.referrer_domain || ''),
         utm_campaign: cleanSingleLine(body.utm_campaign || '', 120) || null
       };
 
-      if (!lead.first_name || !lead.last_name || !lead.email) {
-        return jsonResponse(request, { error: 'First name, last name, and email are required.' }, 400, { noStore: true });
+      if (!lead.first_name || !lead.last_name) {
+        return jsonResponse(request, { error: 'First name and last name are required.' }, 400, { noStore: true });
       }
-      if (!isValidEmail(lead.email)) {
-        return jsonResponse(request, { error: 'Please enter a valid email address.' }, 400, { noStore: true });
+      if (preferredContactMethod === 'phone') {
+        if (!lead.phone) {
+          return jsonResponse(request, { error: 'Please enter a phone number for your preferred contact method.' }, 400, { noStore: true });
+        }
+        if (lead.email && !isValidEmail(lead.email)) {
+          return jsonResponse(request, { error: 'Please enter a valid email address.' }, 400, { noStore: true });
+        }
+      } else {
+        if (!lead.email) {
+          return jsonResponse(request, { error: 'First name, last name, and email are required.' }, 400, { noStore: true });
+        }
+        if (!isValidEmail(lead.email)) {
+          return jsonResponse(request, { error: 'Please enter a valid email address.' }, 400, { noStore: true });
+        }
       }
 
       const info = await db
